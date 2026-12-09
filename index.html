@@ -10,7 +10,7 @@
    IDEA: 카메라마다 판정 신호등이 붙는 현장 점검 일지
    PICTURE: 실제로 재생되는 영상 칸 자체
    COLOUR+TYPE: 흰 바탕·짙은 남색 잉크, 판정색(초록·노랑·빨강)만 강조 / 시스템 고딕
-   LAYOUT: 환경 요약 → 유튜브 → 공공 CCTV(HLS) → 기타 주소 → 결과 복사 */
+   LAYOUT: 환경 요약 → 공공 CCTV(HLS·자동 확인) → 유튜브 → 기타 주소 → 결과 복사 */
 :root{color-scheme:light dark;--bg:#ffffff;--ink:#0c2233;--mute:#566876;--line:#d9e2e8;--card:#f4f7f9;--btn:#0c2233;--btnInk:#ffffff;--g:#0b8a57;--y:#a87200;--r:#c83232;--u:#66788a}
 @media (prefers-color-scheme:dark){:root{--bg:#0a141c;--ink:#e4edf3;--mute:#9db0be;--line:#1e3141;--card:#0f202c;--btn:#e4edf3;--btnInk:#0a141c;--g:#3ccf8e;--y:#f0b429;--r:#ff6b6b;--u:#9aaab8}}
 *{box-sizing:border-box;min-width:0}
@@ -20,6 +20,7 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 8px}
 h2{font-size:22px;line-height:1.25;margin:0 0 6px}
 p{margin:6px 0;max-width:70ch}
 .mute{color:var(--mute);font-size:14px}
+.sum{font-weight:700;margin-top:10px;font-variant-numeric:tabular-nums}
 .env{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin-top:14px}
 .env div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
 .env b{display:block;font-size:13px;color:var(--mute);font-weight:600}
@@ -38,6 +39,7 @@ p{margin:6px 0;max-width:70ch}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--btn);background:var(--btn);color:var(--btnInk);cursor:pointer}
 button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
 a{color:inherit;font-weight:600}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #3b8fe0;outline-offset:2px}
 label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
@@ -58,30 +60,25 @@ hr{border:0;border-top:1px solid var(--line);margin:0}
 <header class="band">
   <h1>WEATHEREYE 재생 테스트</h1>
   <p>영상 원천이 이 기기에서 실제로 재생되는지 확인하는 페이지예요. 테스트를 마치면 맨 아래 <b>결과 복사</b>를 눌러 Claude 대화에 붙여 넣어 주세요.</p>
-  <p class="mute">순서: ① 유튜브 YELLOW 4개를 하나씩 재생 ② "4개 동시 재생" ③ 5분 이상 켜 두기 ④ ITS 인증키가 있으면 공공 CCTV 재생 ⑤ 결과 복사</p>
+  <p class="mute">순서: ① 공공 CCTV — 지역을 고르고 "CCTV 목록 불러오기" → "자동 확인" (서울·부산·강릉 각각) ② 유튜브 — 하나씩 재생한 뒤 "4개 동시 재생" ③ 결과 복사</p>
   <div class="env" id="env"></div>
   <div class="form"><div><label for="memo">기기·네트워크 메모 (예: 갤럭시 S22, 와이파이)</label><input id="memo" autocomplete="off"></div></div>
 </header>
 <hr>
 <section class="band">
-  <h2>유튜브 라이브</h2>
-  <p class="mute">공식 IFrame Player API로 재생해요. 모바일 자동재생 정책 때문에 음소거로 시작해요.</p>
-  <div class="row"><button id="ytAll">YELLOW 4개 동시 재생</button><button id="ytStop" class="ghost">모두 일시정지</button></div>
-  <div class="grid" id="ytMain"></div>
-  <details><summary>RED 6개 — 상업 사용 불가, 기술 확인용</summary><div class="grid" id="ytRed"></div></details>
-</section>
-<hr>
-<section class="band">
   <h2>공공 CCTV (국토부 ITS · HLS)</h2>
-  <p class="mute">인증키는 이 브라우저에서 ITS로만 보내요. 키가 들어간 주소는 다른 사람과 공유하지 마세요.</p>
+  <p class="mute">인증키는 이 브라우저에서 ITS로만 보내요. 키가 들어간 주소는 다른 사람과 공유하지 마세요. 목록을 한 번 불러올 때마다 월 호출 한도에서 1건이 빠져요.</p>
   <div class="form">
     <div><label for="key">ITS 인증키</label><input id="key" type="password" autocomplete="off" spellcheck="false"></div>
     <div><label for="region">지역</label><select id="region"><option value="seoul">서울</option><option value="busan">부산</option><option value="gangneung">강릉</option></select></div>
     <div><label for="road">도로</label><select id="road"><option value="ex">고속도로</option><option value="its">국도</option></select></div>
   </div>
   <label class="check"><input type="checkbox" id="remember"> 이 기기에 인증키 기억</label>
-  <div class="row" style="margin-top:10px"><button id="list">CCTV 목록 불러오기</button><a id="apiLink" href="#" target="_blank" rel="noopener" hidden>API 결과 새 탭에서 열기</a></div>
+  <div class="row" style="margin-top:10px"><button id="list">CCTV 목록 불러오기</button><button id="auto" class="ghost" disabled>자동 확인 (3대)</button><a id="apiLink" href="#" target="_blank" rel="noopener" hidden>API 결과 새 탭에서 열기</a></div>
   <p class="mute" id="listMsg"></p>
+  <p class="mute" id="autoMsg">자동 확인은 목록에서 카메라를 골고루 골라 차례로 재생해요. 3대가 재생되거나 6대를 시도하면 끝나요. 화면을 켜 둔 채 기다려 주세요.</p>
+  <p class="mute">(선택) 목록은 와이파이로 불러오고, 와이파이를 끈 뒤 모바일 데이터로 "자동 확인"을 하면 '서버가 받아 둔 주소를 다른 망의 폰이 재생할 수 있는지'도 함께 확인돼요.</p>
+  <p class="sum" id="regionSum"></p>
   <details id="pasteBox"><summary>목록이 안 불러와질 때: API 결과 붙여넣기</summary>
     <p class="mute">"API 결과 새 탭에서 열기"로 연 화면의 글자를 전부 복사해 아래에 붙여 넣고 "붙여넣은 목록 읽기"를 누르세요.</p>
     <textarea id="paste" spellcheck="false"></textarea>
@@ -97,9 +94,17 @@ hr{border:0;border-top:1px solid var(--line);margin:0}
     <div class="name" id="hlsName">재생 중인 CCTV 없음</div>
     <div class="screen"><video id="hv" controls playsinline muted></video></div>
     <div class="stat" id="hlsStat">대기</div>
-    <div class="mute">영상 출처: 국토교통부 국가교통정보센터 (its.go.kr)</div>
+    <div class="mute">영상 출처: 국토교통부 (국가교통정보센터)</div>
     <div class="log" id="hlsLog"></div>
   </div>
+</section>
+<hr>
+<section class="band">
+  <h2>유튜브 라이브</h2>
+  <p class="mute">공식 IFrame Player API로 재생해요. 모바일 자동재생 정책 때문에 음소거로 시작해요.</p>
+  <div class="row"><button id="ytAll">YELLOW 4개 동시 재생</button><button id="ytStop" class="ghost">모두 일시정지</button></div>
+  <div class="grid" id="ytMain"></div>
+  <details><summary>RED 6개 — 상업 사용 불가, 기술 확인용</summary><div class="grid" id="ytRed"></div></details>
 </section>
 <hr>
 <section class="band">
@@ -132,6 +137,10 @@ const store = {
 const hostOf = u => { try { return new URL(u).host; } catch (e) { return '잘못된 주소'; } };
 const reveal = el => { try { el.scrollIntoView({ block: 'center' }); } catch (e) {} };
 const addLog = (el, msg) => { const lines = (`${stamp().slice(11)} ${msg}\n` + el.textContent).split('\n'); el.textContent = lines.slice(0, 30).join('\n'); };
+/* ?fast=1 은 자동 테스트용으로 대기 시간을 줄여요 */
+const FAST = /[?&]fast=1(&|$)/.test(location.search);
+const NET = { wifi: '와이파이', cellular: '모바일 데이터', ethernet: '유선', none: '연결 없음', bluetooth: '블루투스', wimax: 'WiMAX', other: '기타' };
+const netType = () => { try { const c = navigator.connection; if (c && c.type && c.type !== 'unknown') return NET[c.type] || c.type; } catch (e) {} return '알 수 없음'; };
 
 /* 환경 */
 const ua = navigator.userAgent;
@@ -159,6 +168,7 @@ const renderEnv = () => {
     ['추정 환경', env.kind, false],
     ['HTTPS', env.https ? '예' : '아니요 — 유튜브 오류 153이 날 수 있어요', !env.https],
     ['페이지 출처', env.origin, false],
+    ['네트워크', netType(), false],
     ['유튜브 API', env.ytApi, env.ytApi !== '정상'],
     ['hls.js', hlsInfo, !window.Hls]
   ];
@@ -166,6 +176,7 @@ const renderEnv = () => {
   $('env').querySelectorAll('div').forEach((d, i) => { d.querySelector('b').textContent = items[i][0]; d.querySelector('span').textContent = items[i][1]; });
 };
 renderEnv();
+try { if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener('change', renderEnv); } catch (e) {}
 
 /* 유튜브 */
 const YT_MAIN = [
@@ -293,16 +304,22 @@ const REGIONS = {
   busan: { name: '부산', minX: 128.76, maxX: 129.31, minY: 34.88, maxY: 35.39 },
   gangneung: { name: '강릉', minX: 128.70, maxX: 129.10, minY: 37.55, maxY: 37.95 }
 };
+const REG_NAMES = ['서울', '부산', '강릉'];
 const savedKey = store.get('we_its_key');
 if (savedKey) { $('key').value = savedKey; $('remember').checked = true; }
 $('remember').addEventListener('change', () => { if (!$('remember').checked) store.del('we_its_key'); });
-let listInfo = null;
+const lists = [];
+let curList = null;
+let autoGen = 0;
+const cancelAuto = () => { autoGen++; };
+const roadName = () => $('road').value === 'ex' ? '고속도로' : '국도';
 const apiUrl = () => {
   const g = REGIONS[$('region').value];
   const q = new URLSearchParams({ apiKey: $('key').value.trim(), type: $('road').value, cctvType: '4', minX: g.minX, maxX: g.maxX, minY: g.minY, maxY: g.maxY, getType: 'json' });
   return `https://openapi.its.go.kr:9443/cctvInfo?${q}`;
 };
 const pick = (o, name) => { const k = Object.keys(o).find(x => x.toLowerCase() === name); return k ? o[k] : undefined; };
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
 const extractCams = text => {
   const out = [];
   try {
@@ -310,7 +327,7 @@ const extractCams = text => {
       if (Array.isArray(v)) v.forEach(walk);
       else if (v && typeof v === 'object') {
         const url = pick(v, 'cctvurl');
-        if (typeof url === 'string') out.push({ name: String(pick(v, 'cctvname') || '이름 없음'), url: url.trim() });
+        if (typeof url === 'string') out.push({ name: String(pick(v, 'cctvname') || '이름 없음').trim(), url: url.trim(), x: num(pick(v, 'coordx')), y: num(pick(v, 'coordy')) });
         else Object.values(v).forEach(walk);
       }
     };
@@ -318,21 +335,29 @@ const extractCams = text => {
   } catch (e) {
     try {
       const doc = new DOMParser().parseFromString(text, 'text/xml');
-      doc.querySelectorAll('cctvurl').forEach(n => { const nm = n.parentNode && n.parentNode.querySelector('cctvname'); out.push({ name: nm ? nm.textContent.trim() : '이름 없음', url: n.textContent.trim() }); });
+      doc.querySelectorAll('cctvurl').forEach(n => {
+        const p = n.parentNode;
+        const q = s => { const el = p && p.querySelector(s); return el ? el.textContent.trim() : null; };
+        out.push({ name: q('cctvname') || '이름 없음', url: n.textContent.trim(), x: num(q('coordx')), y: num(q('coordy')) });
+      });
     } catch (e2) {}
   }
   return out;
 };
-const showCams = text => {
+const showCams = (text, meta) => {
+  cancelAuto();
   const cams = extractCams(text);
+  curList = { region: meta.region, road: meta.road, src: meta.src, cams };
   const box = $('cams');
   box.textContent = '';
   cams.forEach(c => {
     const b = document.createElement('button');
     b.textContent = `▶ ${c.name}`;
-    b.addEventListener('click', () => { playHls(c.url, c.name); reveal($('hv')); });
+    const m = { region: meta.region, road: meta.road, src: meta.src, x: c.x, y: c.y };
+    b.addEventListener('click', () => { cancelAuto(); playHls(c.url, c.name, m); reveal($('hv')); });
     box.appendChild(b);
   });
+  $('auto').disabled = !cams.length;
   return cams.length;
 };
 $('list').addEventListener('click', async () => {
@@ -341,33 +366,37 @@ $('list').addEventListener('click', async () => {
   if ($('remember').checked) store.set('we_its_key', key); else store.del('we_its_key');
   const url = apiUrl();
   const region = REGIONS[$('region').value].name;
-  const road = $('road').value === 'ex' ? '고속도로' : '국도';
+  const road = roadName();
   $('apiLink').href = url;
   $('apiLink').hidden = false;
   $('listMsg').textContent = '불러오는 중…';
+  const rec = { at: stamp(), region, road, method: '브라우저 직접 호출', net: netType() };
+  lists.push(rec);
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 15000);
   try {
     const res = await fetch(url, { signal: ctl.signal });
     const text = await res.text();
     clearTimeout(timer);
-    const n = showCams(text);
-    listInfo = { region, road, method: '브라우저 직접 호출', http: res.status, count: n };
-    $('listMsg').textContent = n ? `${n}개를 불러왔어요 (HTTP ${res.status}).` : `목록이 비어 있어요 (HTTP ${res.status}). 응답 앞부분: ${text.slice(0, 120)}`;
+    rec.http = res.status;
+    rec.count = showCams(text, { region, road, src: '브라우저 직접 호출' });
+    $('listMsg').textContent = rec.count ? `${region} ${road} ${rec.count}개를 불러왔어요 (HTTP ${res.status}). 이제 "자동 확인"을 눌러 주세요.` : `목록이 비어 있어요 (HTTP ${res.status}). 응답 앞부분: ${text.slice(0, 120)}`;
   } catch (e) {
     clearTimeout(timer);
-    listInfo = { region, road, method: '브라우저 직접 호출 실패', error: e.name === 'AbortError' ? '15초 시간 초과' : 'CORS 차단 또는 접속 실패 추정' };
+    rec.method = '브라우저 직접 호출 실패';
+    rec.error = e.name === 'AbortError' ? '15초 시간 초과' : 'CORS 차단 또는 접속 실패 추정';
     $('listMsg').textContent = '브라우저에서 바로 불러오지 못했어요. "API 결과 새 탭에서 열기"로 연 뒤 아래 붙여넣기 칸을 써 주세요.';
     $('pasteBox').open = true;
   }
   buildReport(true);
 });
 $('parse').addEventListener('click', () => {
-  const n = showCams($('paste').value);
   const region = REGIONS[$('region').value].name;
-  const road = $('road').value === 'ex' ? '고속도로' : '국도';
-  listInfo = { region, road, method: '붙여넣기', count: n };
-  $('listMsg').textContent = n ? `${n}개를 읽었어요.` : '붙여넣은 글에서 cctvurl을 찾지 못했어요.';
+  const road = roadName();
+  const rec = { at: stamp(), region, road, method: '붙여넣기', net: netType() };
+  rec.count = showCams($('paste').value, { region, road, src: '붙여넣기' });
+  lists.push(rec);
+  $('listMsg').textContent = rec.count ? `${region} ${road} ${rec.count}개를 읽었어요. 이제 "자동 확인"을 눌러 주세요.` : '붙여넣은 글에서 cctvurl을 찾지 못했어요.';
   buildReport(true);
 });
 
@@ -377,6 +406,8 @@ let hrec = null;
 const hlsResults = [];
 const hlsLog = m => addLog($('hlsLog'), m);
 const hplaying = h => h.playMs + (h.state === 'playing' ? now() - h.since : 0);
+const OK_MS = FAST ? 1000 : 5000;
+const okRec = h => h.first !== null && hplaying(h) >= OK_MS;
 const hStatus = h => {
   if (h.first !== null) return h.errors.length ? `재생 성공(오류 ${h.errors.length}건)` : '재생 성공';
   if (h.errors.length || h.state === 'failed') return '실패';
@@ -387,14 +418,15 @@ const stopHls = () => {
   if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
   try { hv.pause(); hv.removeAttribute('src'); hv.load(); } catch (e) {}
 };
-const playHls = (url, name) => {
+const playHls = (url, name, meta) => {
   url = (url || '').trim();
-  if (!url) return;
+  if (!url) return null;
   stopHls();
-  hrec = { name: name || '직접 입력', host: hostOf(url), at: stamp(), t0: now(), first: null, playMs: 0, since: 0, stalls: 0, errors: [], method: '', lat: [], state: 'loading', mixed: false };
+  const m = meta || {};
+  hrec = { name: name || '직접 입력', region: m.region || '', road: m.road || '', src: m.src || '직접 입력', auto: !!m.auto, x: m.x != null ? m.x : null, y: m.y != null ? m.y : null, net: netType(), host: hostOf(url), at: stamp(), t0: now(), first: null, playMs: 0, since: 0, stalls: 0, errors: [], method: '', lat: [], state: 'loading', mixed: false };
   hlsResults.push(hrec);
   const rec = hrec;
-  $('hlsName').textContent = rec.name;
+  $('hlsName').textContent = rec.region ? `${rec.region} ${rec.road} · ${rec.name}` : rec.name;
   if (location.protocol === 'https:' && /^http:/i.test(url)) { rec.mixed = true; hlsLog('주의: http 주소라 HTTPS 페이지에서 막힐 수 있어요 (cctvType 4 사용 권장)'); }
   const mode = $('mode').value;
   const canNative = !!hv.canPlayType('application/vnd.apple.mpegurl');
@@ -427,6 +459,7 @@ const playHls = (url, name) => {
     hlsLog('이 브라우저에서는 선택한 방식으로 HLS를 재생할 수 없어요');
   }
   buildReport(true);
+  return rec;
 };
 hv.addEventListener('playing', () => { if (!hrec) return; const t = now(); if (hrec.first === null) { hrec.first = t - hrec.t0; hlsLog(`첫 재생 ${secs(hrec.first)}`); } hrec.state = 'playing'; hrec.since = t; });
 hv.addEventListener('waiting', () => { if (!hrec || hrec.first === null) return; if (hrec.state === 'playing') { hrec.playMs += now() - hrec.since; hrec.stalls++; } hrec.state = 'waiting'; });
@@ -447,8 +480,65 @@ const renderHls = () => {
   const l = latText(hrec); if (l) parts.push(l);
   $('hlsStat').textContent = parts.join(' · ');
 };
-$('hlsPlay').addEventListener('click', () => playHls($('m3u8').value, '직접 입력'));
-$('hlsStop').addEventListener('click', () => { stopHls(); renderHls(); buildReport(true); });
+$('hlsPlay').addEventListener('click', () => { cancelAuto(); playHls($('m3u8').value, '직접 입력'); });
+$('hlsStop').addEventListener('click', () => { cancelAuto(); stopHls(); renderHls(); buildReport(true); });
+
+/* 자동 확인: 목록에서 골고루 골라 3대가 재생되거나 6대를 시도할 때까지 차례로 재생 */
+const AUTO_TARGET = 3;
+const AUTO_MAX = 6;
+const AUTO_START_MS = FAST ? 1500 : 15000;
+const AUTO_WATCH_MS = FAST ? 1500 : 10000;
+const autoRuns = [];
+const waitUntil = (cond, ms, gen) => new Promise(res => {
+  const t0 = now();
+  const iv = setInterval(() => { if (gen !== autoGen || cond() || now() - t0 >= ms) { clearInterval(iv); res(); } }, 200);
+});
+const spreadOrder = (n, k) => { k = Math.min(n, k); const out = []; for (let i = 0; i < k; i++) out.push(Math.floor((i + 0.5) * n / k)); return out; };
+const runAuto = async () => {
+  if (!curList || !curList.cams.length) { $('autoMsg').textContent = '먼저 CCTV 목록을 불러오세요.'; return; }
+  cancelAuto();
+  const gen = autoGen;
+  const L = curList;
+  const run = { at: stamp(), region: L.region, road: L.road, src: L.src, total: L.cams.length, tried: 0, ok: 0, end: '진행 중' };
+  autoRuns.push(run);
+  $('auto').disabled = true;
+  reveal(hv);
+  for (const i of spreadOrder(L.cams.length, AUTO_MAX)) {
+    if (gen !== autoGen || run.ok >= AUTO_TARGET) break;
+    const c = L.cams[i];
+    run.tried++;
+    $('autoMsg').textContent = `${run.region} ${run.road}: ${run.tried}번째 카메라 확인 중 · ${c.name} (지금까지 성공 ${run.ok})`;
+    const rec = playHls(c.url, c.name, { region: L.region, road: L.road, src: L.src, auto: true, x: c.x, y: c.y });
+    if (!rec) continue;
+    await waitUntil(() => rec.first !== null || rec.state === 'failed', AUTO_START_MS, gen);
+    if (gen !== autoGen) break;
+    if (rec.first === null) {
+      if (rec.state !== 'failed') { rec.errors.push(`${AUTO_START_MS / 1000}초 안에 재생 시작 안 됨`); rec.state = 'failed'; hlsLog('시간 초과 — 다음 카메라로 넘어가요'); }
+      continue;
+    }
+    await waitUntil(() => rec.state === 'failed', AUTO_WATCH_MS, gen);
+    if (gen !== autoGen) break;
+    if (okRec(rec)) run.ok++;
+  }
+  const cancelled = gen !== autoGen;
+  if (!cancelled) stopHls();
+  run.end = cancelled ? '중단' : '완료';
+  $('auto').disabled = !(curList && curList.cams.length);
+  $('autoMsg').textContent = cancelled
+    ? `${run.region} ${run.road}: 자동 확인을 멈췄어요 (성공 ${run.ok} / 시도 ${run.tried}).`
+    : `${run.region} ${run.road}: 완료 — 성공 ${run.ok} / 시도 ${run.tried}.${run.ok < AUTO_TARGET ? ' 3대가 안 되면 도로를 "국도"로 바꿔 목록을 다시 불러온 뒤 한 번 더 해 주세요.' : ' 다른 지역으로 바꿔 계속해 주세요.'}`;
+  renderHls();
+  buildReport(true);
+};
+$('auto').addEventListener('click', runAuto);
+const regionCounts = () => {
+  const m = {};
+  REG_NAMES.forEach(r => { m[r] = new Set(); });
+  hlsResults.forEach(h => { if (m[h.region] && okRec(h)) m[h.region].add(h.name); });
+  return m;
+};
+const sumText = () => { const m = regionCounts(); return REG_NAMES.map(r => `${r} ${m[r].size}`).join(' · '); };
+const renderSum = () => { $('regionSum').textContent = `재생 확인된 카메라: ${sumText()} (목표 지역별 3대)`; };
 
 /* 기타 주소 */
 let otherRec = null;
@@ -456,7 +546,7 @@ const otherResults = [];
 $('otherOpen').addEventListener('click', () => {
   const url = $('other').value.trim();
   if (!url) return;
-  if (/\.m3u8(\?|#|$)/i.test(url)) { playHls(url, '기타 주소(HLS)'); reveal(hv); return; }
+  if (/\.m3u8(\?|#|$)/i.test(url)) { cancelAuto(); playHls(url, '기타 주소(HLS)'); reveal(hv); return; }
   const scr = $('otherScreen');
   scr.textContent = '';
   const rec = { host: hostOf(url), at: stamp(), t0: now(), loadMs: null, mark: '미표시', mixed: location.protocol === 'https:' && /^http:/i.test(url) };
@@ -478,10 +568,28 @@ $('otherNo').addEventListener('click', () => { if (otherRec) { otherRec.mark = '
 function buildReport(force) {
   const box = $('report');
   if (!force && document.activeElement === box) return;
-  const L = ['WEATHEREYE 재생 테스트 결과', `시각: ${stamp()}`, `환경: ${env.kind} | HTTPS ${env.https ? '예' : '아니요'} | 출처 ${env.origin} | 유튜브 API ${env.ytApi} | hls.js ${hlsInfo}`];
+  const L = ['WEATHEREYE 재생 테스트 결과', `시각: ${stamp()}`, `환경: ${env.kind} | HTTPS ${env.https ? '예' : '아니요'} | 출처 ${env.origin} | 네트워크 ${netType()} | 유튜브 API ${env.ytApi} | hls.js ${hlsInfo}`];
   const memo = $('memo').value.trim();
   if (memo) L.push(`메모: ${memo}`);
-  L.push(`UA: ${ua}`, '', '[유튜브]');
+  L.push(`UA: ${ua}`, '', '[공공 CCTV HLS]');
+  L.push(`지역별 재생 확인(${OK_MS / 1000}초 이상 재생된 카메라 수, 목표 각 3): ${sumText()}`);
+  lists.forEach(li => L.push(`목록 ${li.at.slice(11)} | ${li.region} ${li.road} | ${li.method}${li.http ? ' | HTTP ' + li.http : ''}${li.count !== undefined ? ' | ' + li.count + '개' : ''}${li.error ? ' | ' + li.error : ''} | 망 ${li.net}`));
+  autoRuns.forEach(a => L.push(`자동 확인 ${a.at.slice(11)} | ${a.region} ${a.road} | 목록 ${a.total}개 중 ${a.tried}대 시도 | 성공 ${a.ok} | ${a.end}`));
+  hlsResults.forEach(h => {
+    const p = [h.name];
+    if (h.region) p.push(`${h.region} ${h.road}`);
+    if (h.x !== null && h.y !== null) p.push(`좌표 ${h.x.toFixed(4)},${h.y.toFixed(4)}`);
+    p.push(h.auto ? '자동' : '수동', `목록 ${h.src}`, `재생 망 ${h.net}`, h.host, h.method || '-', hStatus(h));
+    if (h.first !== null) p.push(`첫 재생 ${secs(h.first)}`);
+    p.push(`재생 ${fmtSec(hplaying(h) / 1000)}`, `끊김 ${h.stalls}`);
+    const l = latText(h); if (l) p.push(l);
+    if (h.mixed) p.push('http 주소');
+    if (h.errors.length) p.push('오류 ' + [...new Set(h.errors)].slice(0, 4).join(', '));
+    p.push(`시작 ${h.at.slice(11)}`);
+    L.push(p.join(' | '));
+  });
+  if (!lists.length && !hlsResults.length) L.push('(실행 안 함)');
+  L.push('', '[유튜브]');
   const runs = Object.values(yt).filter(r => r.started);
   runs.forEach(r => {
     const p = [r.item.id, ytStatus(r).txt];
@@ -494,19 +602,6 @@ function buildReport(force) {
   });
   if (!runs.length) L.push('(실행 안 함)');
   if (concurrent) L.push(`동시 재생(${concurrent.at.slice(11)} 시작): ${concurrent.result || '측정 중 (30초 뒤 결과)'}`);
-  L.push('', '[공공 CCTV HLS]');
-  if (listInfo) L.push(`목록: ${listInfo.region} ${listInfo.road} | ${listInfo.method}${listInfo.http ? ' | HTTP ' + listInfo.http : ''}${listInfo.count !== undefined ? ' | ' + listInfo.count + '개' : ''}${listInfo.error ? ' | ' + listInfo.error : ''}`);
-  hlsResults.forEach(h => {
-    const p = [h.name, h.host, h.method || '-', hStatus(h)];
-    if (h.first !== null) p.push(`첫 재생 ${secs(h.first)}`);
-    p.push(`재생 ${fmtSec(hplaying(h) / 1000)}`, `끊김 ${h.stalls}`);
-    const l = latText(h); if (l) p.push(l);
-    if (h.mixed) p.push('http 주소');
-    if (h.errors.length) p.push('오류 ' + [...new Set(h.errors)].slice(0, 4).join(', '));
-    p.push(`시작 ${h.at.slice(11)}`);
-    L.push(p.join(' | '));
-  });
-  if (!listInfo && !hlsResults.length) L.push('(실행 안 함)');
   L.push('', '[기타 주소]');
   otherResults.forEach(o => L.push([o.host, `로드 ${o.loadMs !== null ? secs(o.loadMs) : '미확인'}`, o.mark, o.mixed ? 'http 주소' : ''].filter(Boolean).join(' | ')));
   if (!otherResults.length) L.push('(실행 안 함)');
@@ -533,8 +628,10 @@ setInterval(() => {
   Object.values(yt).forEach(r => { if (r.state === 1 || r.state === 3) renderYT(r); });
   if (tick % 2 === 0) sampleLatency();
   renderHls();
+  renderSum();
   buildReport(false);
 }, 1000);
+renderSum();
 buildReport(true);
 }
 </script>
